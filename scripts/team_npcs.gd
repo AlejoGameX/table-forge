@@ -214,8 +214,8 @@ func _live(m: Dictionary, delta: float) -> void:
 		m["velocity"] = Vector3.ZERO
 		pos = holder.translation
 	var celebrating: bool = _time < float(m["celebrate_until"])
+	holder.visible = true # equipe nunca some do mapa
 	if _following:
-		holder.visible = true
 		_animate(m, delta, celebrating, false)
 		return
 	var player_dist := 999.0

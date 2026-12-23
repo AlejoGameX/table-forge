@@ -155,20 +155,11 @@ func _sync_world( delta: float ) -> void:
 		var walking := pos.distance_to( _last_pos ) > 0.02
 		_last_pos = pos
 		world.send_pos( pos, player.get_node("Model3D").rotation.y if player.has_node("Model3D") else 0.0, walking )
-	# NPCs: o host transmite as posicoes da equipe; os outros seguem igual.
-	# Sem posicao fresca do host, a equipe vive local: nunca some do mapa.
+	# NPCs: o servidor transmite as posicoes da equipe, todos seguem igual.
+	# Sem posicao fresca do servidor, a equipe vive local: nunca some.
 	if team != null:
-		team.set_following(not world.is_host and OS.get_ticks_msec() < _npcs_fresh_until and not _remote_npcs.empty())
-	if team != null and world.is_host:
-		_npc_acc += delta
-		if _npc_acc >= 0.16:
-			_npc_acc = 0.0
-			var list := []
-			for m in team._members:
-				var hp: Vector3 = m["holder"].translation
-				list.append([hp.x, hp.z, float(m["yaw"]), 1 if m["moving"] else 0])
-			world.send_npcs( list )
-	elif team != null and not _remote_npcs.empty() and OS.get_ticks_msec() < _npcs_fresh_until:
+		team.set_following(OS.get_ticks_msec() < _npcs_fresh_until and not _remote_npcs.empty())
+	if team != null and not _remote_npcs.empty() and OS.get_ticks_msec() < _npcs_fresh_until:
 		for i in range(min(_remote_npcs.size(), team._members.size())):
 			var m: Dictionary = team._members[i]
 			var n: Array = _remote_npcs[i]
@@ -184,8 +175,7 @@ func _on_world_snapshot( data: Dictionary ) -> void:
 	for pl in data.get("players", []):
 		if String(pl.get("id", "")) != world.my_id:
 			_spawn_remote( pl )
-	# Snapshot pode trazer posicao velha de host que ja saiu: ignora.
-	# Host vivo retransmite em 0,16s e ai sim o follower segue.
+	# Posicoes da equipe vem do servidor (snapshot + broadcast 5x/s).
 
 
 func _on_player_joined( pl: Dictionary ) -> void:

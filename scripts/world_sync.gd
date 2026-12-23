@@ -87,9 +87,12 @@ func _handle_packet(pkt: PoolByteArray) -> void:
 	var m: Dictionary = parsed.result
 	match String(m.get("t", "")):
 		"snapshot":
-			is_host = String(m.get("host", "")) == my_id
+			# Servidor e a autoridade da equipe: ninguem e host.
+			is_host = false
 			_set_status("Mundo sincronizado - %d online" % (m.get("players", []) as Array).size())
 			emit_signal("snapshot", m)
+			if m.get("npcs") != null:
+				emit_signal("npcs_received", m.get("npcs", []))
 		"join":
 			emit_signal("player_joined", m.get("player", {}))
 			emit_signal("online_changed", int(m.get("online", 0)))
@@ -102,10 +105,9 @@ func _handle_packet(pkt: PoolByteArray) -> void:
 		"pos":
 			emit_signal("player_moved", m)
 		"npcs":
-			if not is_host:
-				emit_signal("npcs_received", m.get("list", []))
+			emit_signal("npcs_received", m.get("list", []))
 		"host":
-			is_host = String(m.get("host", "")) == my_id
+			is_host = false
 			emit_signal("host_changed", String(m.get("host", "")))
 		"crystals":
 			emit_signal("crystals_changed", m.get("crystals", []), String(m.get("by", "")))
@@ -124,9 +126,8 @@ func send_pos(pos: Vector3, ry: float, walking: bool) -> void:
 	_send({"t": "pos", "x": pos.x, "z": pos.z, "ry": ry, "walking": walking})
 
 
-func send_npcs(list: Array) -> void:
-	if is_host:
-		_send({"t": "npcs", "list": list})
+func send_npcs(_list: Array) -> void:
+	pass # servidor transmite a equipe; cliente nunca manda posicao de NPC
 
 
 func collect(i: int) -> void:
