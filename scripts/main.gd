@@ -1,0 +1,63 @@
+extends Spatial
+
+# Passo 1 - Núcleo visual de TABLE FORGE.
+# Liga o chão procedural, a interação com o NPC e o game juice.
+
+const SF = preload( "res://scripts/sprite_factory.gd" )
+
+export var npc_talk_distance := 3.2
+
+onready var player = $Player
+onready var npc = $NPC
+onready var hud = $HUD
+onready var camera_rig = $CameraRig
+
+var _e_was_down := false
+
+
+func _ready() -> void:
+	# Chão com grama quadriculada (textura procedural tiled 15x)
+	var ground_mesh := $Ground/Mesh as MeshInstance
+	if ground_mesh != null:
+		ground_mesh.material_override = SF.make_grass_material()
+
+	camera_rig.snap_to( player.global_transform.origin )
+	hud.set_prompt_visible( false )
+	hud.hide_dialog()
+
+
+func _process( _delta: float ) -> void:
+	var near := _is_player_near_npc()
+	hud.set_prompt_visible( near )
+
+	if not near and hud.is_dialog_visible():
+		hud.hide_dialog()
+
+	# E com detecção de borda (sem depender de InputMap extra)
+	var e_down := Input.is_key_pressed( KEY_E )
+	if e_down and not _e_was_down:
+		_try_talk( near )
+	_e_was_down = e_down
+
+
+func _is_player_near_npc() -> bool:
+	var a: Vector3 = player.global_transform.origin
+	var b: Vector3 = npc.global_transform.origin
+	a.y = 0.0
+	b.y = 0.0
+	return a.distance_to( b ) <= npc_talk_distance
+
+
+func _try_talk( near: bool ) -> void:
+	if not near:
+		hud.hide_dialog()
+		return
+
+	if hud.is_dialog_visible():
+		hud.hide_dialog()
+		return
+
+	hud.show_dialog( "Olá, Caleu! A forja te espera. — NPC", 5.0 )
+	camera_rig.add_trauma( 0.6 )
+	npc.celebrate()
+	player.play_interact()

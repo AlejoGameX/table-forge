@@ -1,0 +1,8 @@
+.import/
+build/
+logs/
+backup-*/
+*.zip
+PROMPT_OPENCODE.md
+task_test.txt
+teste_escrita.txt
