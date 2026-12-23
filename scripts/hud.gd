@@ -28,6 +28,8 @@ var _joy_radius := 90.0
 var _joy_layer: Control
 var _talk_button: Button
 var _restart_button: Button
+var _fullscreen_button: Button
+var _fullscreen_check := 0.0
 
 
 func _ready() -> void:
@@ -75,6 +77,12 @@ func _build_touch_controls() -> void:
 	_restart_button = _make_touch_button("REINICIAR", Color(0.54, 0.17, 0.89, 0.85))
 	_restart_button.connect("button_down", self, "_on_restart_down")
 	root.add_child(_restart_button)
+
+	# So no celular: expandir tela cheia / voltar pra tela normal.
+	_fullscreen_button = _make_touch_button("TELA CHEIA", Color(1.0, 0.72, 0.12, 0.9))
+	_fullscreen_button.connect("button_down", self, "_on_fullscreen_down")
+	root.add_child(_fullscreen_button)
+	_update_fullscreen_label()
 
 
 func _make_touch_button(text: String, accent: Color) -> Button:
@@ -152,11 +160,16 @@ func _layout() -> void:
 	_talk_button.rect_size = Vector2(btn_w, btn_h)
 	_restart_button.rect_position = Vector2(vp.x - btn_w - 28.0, vp.y - btn_h - 64.0)
 	_restart_button.rect_size = Vector2(btn_w, btn_h)
+	var fs_w: float = clamp(unit * 0.34, 150.0, 220.0)
+	var fs_h: float = clamp(unit * 0.11, 52.0, 72.0)
+	_fullscreen_button.rect_position = Vector2((vp.x - fs_w) * 0.5, 54.0)
+	_fullscreen_button.rect_size = Vector2(fs_w, fs_h)
 
 	var show := _touch_mode
 	_joy_layer.visible = show
 	_talk_button.visible = show
 	_restart_button.visible = show
+	_fullscreen_button.visible = show
 	if _joy_layer != null:
 		_joy_layer.update()
 
@@ -235,8 +248,39 @@ func _on_restart_down() -> void:
 	emit_signal("restart_pressed")
 
 
+func _is_fullscreen() -> bool:
+	if Engine.has_singleton("JavaScript"):
+		var js = Engine.get_singleton("JavaScript")
+		if js != null:
+			return bool(js.eval("document.fullscreenElement?1:0"))
+	return OS.window_fullscreen
+
+
+func _update_fullscreen_label() -> void:
+	if _fullscreen_button != null:
+		_fullscreen_button.text = "SAIR TELA CHEIA" if _is_fullscreen() else "TELA CHEIA"
+
+
+func _on_fullscreen_down() -> void:
+	if Engine.has_singleton("JavaScript"):
+		var js = Engine.get_singleton("JavaScript")
+		if js != null:
+			# Expandir trava horizontal; desexpandir volta tela normal
+			# e destrava orientacao. iPhone/Safari sem fullscreen de
+			# elemento: chamada falha em silencio, rotulo nao muda.
+			js.eval("""(function(){try{if(document.fullscreenElement){var p=document.exitFullscreen?document.exitFullscreen():null;Promise.resolve(p).then(function(){if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}).catch(function(){});}else{var el=document.documentElement;var pr=el.requestFullscreen?el.requestFullscreen():null;Promise.resolve(pr).then(function(){if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});}).catch(function(){});}}catch(e){}})()""")
+	else:
+		OS.window_fullscreen = not OS.window_fullscreen
+	_update_fullscreen_label()
+
+
 func _process(delta: float) -> void:
 	fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
+	if _touch_mode:
+		_fullscreen_check -= delta
+		if _fullscreen_check <= 0.0:
+			_fullscreen_check = 0.5
+			_update_fullscreen_label()
 	if dialog.visible:
 		_dialog_time_left -= delta
 		if _dialog_time_left <= 0.0:
