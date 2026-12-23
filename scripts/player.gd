@@ -20,6 +20,7 @@ var _walking := false
 var _walk_phase := 0.0
 var _time := 0.0
 var _tween: Tween
+var _hud = null
 
 
 func _ready() -> void:
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_tween = Tween.new()
 	_tween.name = "SquashTween"
 	add_child(_tween)
+	_hud = get_parent().get_node_or_null("HUD")
 
 
 func _physics_process(delta: float) -> void:
@@ -47,6 +49,10 @@ func _physics_process(delta: float) -> void:
 		dir.z += 1.0
 	if Input.is_key_pressed(KEY_W):
 		dir.z -= 1.0
+	if _hud != null and _hud.has_method("get_move_vector"):
+		var touch_dir: Vector2 = _hud.get_move_vector()
+		dir.x += touch_dir.x
+		dir.z += touch_dir.y
 	dir.x = clamp(dir.x, -1.0, 1.0)
 	dir.z = clamp(dir.z, -1.0, 1.0)
 	if dir.length() > 1.0:

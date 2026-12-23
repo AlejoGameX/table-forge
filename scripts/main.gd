@@ -21,6 +21,10 @@ func _ready() -> void:
 	if ground_mesh != null:
 		ground_mesh.material_override = SF.make_grass_material()
 
+	if hud.has_signal("interact_pressed"):
+		hud.connect("interact_pressed", self, "_on_touch_interact")
+	if hud.has_signal("restart_pressed"):
+		hud.connect("restart_pressed", self, "_on_touch_restart")
 	camera_rig.snap_to( player.global_transform.origin )
 	hud.set_prompt_visible( false )
 	hud.hide_dialog()
@@ -61,3 +65,11 @@ func _try_talk( near: bool ) -> void:
 	camera_rig.add_trauma( 0.6 )
 	npc.celebrate()
 	player.play_interact()
+
+
+func _on_touch_interact() -> void:
+	_try_talk( _is_player_near_npc() )
+
+
+func _on_touch_restart() -> void:
+	get_tree().reload_current_scene()

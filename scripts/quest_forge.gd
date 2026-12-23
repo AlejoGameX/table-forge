@@ -11,6 +11,7 @@ var _total := 3
 var _time := 0.0
 var _r_was_down := false
 var _objective_label: Label
+var _objective_panel: Panel
 
 const ST = preload("res://scripts/character_3d.gd")
 
@@ -55,14 +56,15 @@ func _collect(crystal: Spatial) -> void:
 	camera_rig.add_trauma(0.25)
 	if _collected >= _total:
 		npc.celebrate()
-		hud.show_dialog("Heart Fliper: os 3 Cristais da Forja sao teus, Caleu. A mesa acendeu. Passo 2 completo! Aperta R para jogar de novo.", 7.0)
+		hud.show_dialog("Heart Fliper: os 3 Cristais da Forja sao teus, Caleu. A mesa acendeu. Passo 2 completo! Usa REINICIAR ou R para jogar de novo.", 7.0)
 	else:
 		hud.show_dialog("Cristal da Forja %d/%d coletado. Faltam %d." % [_collected, _total, _total - _collected], 3.0)
 
 
 func _update_objective() -> void:
 	if _objective_label != null:
-		_objective_label.text = "Quest: Cristais da Forja  %d/%d   (R = reiniciar)" % [_collected, _total]
+		var suffix := "  (REINICIAR)" if hud != null and hud.has_method("is_touch_mode") and hud.is_touch_mode() else "   (R = reiniciar)"
+		_objective_label.text = "Quest: Cristais da Forja  %d/%d%s" % [_collected, _total, suffix]
 
 
 func _make_objective_hud() -> void:
@@ -70,8 +72,7 @@ func _make_objective_hud() -> void:
 	layer.layer = 5
 	add_child(layer)
 	var panel := Panel.new()
-	panel.rect_position = Vector2(14, 44)
-	panel.rect_size = Vector2(430, 34)
+	_objective_panel = panel
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.06, 0.05, 0.09, 0.94)
 	style.border_width_left = 3
@@ -87,9 +88,11 @@ func _make_objective_hud() -> void:
 	panel.add_stylebox_override("panel", style)
 	layer.add_child(panel)
 	_objective_label = Label.new()
-	_objective_label.rect_position = Vector2(24, 51)
+	_objective_label.clip_text = true
 	_objective_label.add_color_override("font_color", Color(0.85, 1.0, 0.9))
 	layer.add_child(_objective_label)
+	get_tree().get_root().connect("size_changed", self, "_layout_objective")
+	_layout_objective()
 
 
 func _spawn_crystal(pos: Vector3, color: Color) -> void:
@@ -138,3 +141,14 @@ func _spawn_forge_table(pos: Vector3) -> void:
 	shape.shape = box
 	shape.translation = Vector3(0, 0.7, 0)
 	body.add_child(shape)
+
+
+func _layout_objective() -> void:
+	if _objective_panel == null or _objective_label == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var w: float = min(430.0, vp.x - 28.0)
+	_objective_panel.rect_position = Vector2(14, 48)
+	_objective_panel.rect_size = Vector2(w, 36)
+	_objective_label.rect_position = Vector2(24, 55)
+	_objective_label.rect_size = Vector2(w - 20.0, 24)

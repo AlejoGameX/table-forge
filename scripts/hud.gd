@@ -1,42 +1,235 @@
 extends CanvasLayer
 
-# HUD: título, dica, FPS, prompt de interação e caixa de diálogo do NPC.
+# HUD responsiva: titulo, dica, FPS, prompt, dialogo e controles touch.
+# Mobile: joystick virtual (metade esquerda) + botoes FALAR/REINICIAR
+# grandes e tocaveis. Desktop: teclado segue igual, touch so aparece
+# se houver toque/tela sensivel ao toque.
 
+signal interact_pressed
+signal restart_pressed
+
+onready var root: Control = $Root
 onready var dialog: Panel = $Root/Dialog
 onready var dialog_text: Label = $Root/Dialog/Text
 onready var fps_label: Label = $Root/Fps
 onready var prompt: Label = $Root/Prompt
+onready var hint: Label = $Root/Hint
+onready var title: Label = $Root/Title
 onready var dialog_tween: Tween = $DialogTween
 
 var _dialog_time_left := 0.0
+var _touch_mode := false
+var _move_vector := Vector2.ZERO
+var _joy_touch_id := -1
+var _joy_center := Vector2.ZERO
+var _joy_knob := Vector2.ZERO
+var _joy_radius := 90.0
+var _joy_layer: Control
+var _talk_button: Button
+var _restart_button: Button
 
 
 func _ready() -> void:
 	dialog.visible = false
 	prompt.visible = false
 	fps_label.text = "FPS: 0"
+	_touch_mode = _detect_touch()
+	_build_touch_controls()
+	get_tree().get_root().connect("size_changed", self, "_layout")
+	_layout()
 
 
-func _process( delta: float ) -> void:
+func _detect_touch() -> bool:
+	if OS.has_touchscreen_ui_hint():
+		return true
+	if OS.has_feature("JavaScript"):
+		var js = Engine.get_singleton("JavaScript")
+		if js != null:
+			var result = js.eval("('ontouchstart' in window) || navigator.maxTouchPoints > 0")
+			if result:
+				return true
+	return false
+
+
+func _build_touch_controls() -> void:
+	# Camada que desenha o joystick; nao bloqueia botoes nem o jogo.
+	_joy_layer = Control.new()
+	_joy_layer.name = "TouchJoystick"
+	_joy_layer.anchor_right = 1.0
+	_joy_layer.anchor_bottom = 1.0
+	_joy_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_joy_layer)
+	_joy_layer.connect("draw", self, "_draw_joystick")
+
+	_talk_button = _make_touch_button("FALAR", Color(0.0, 0.9, 0.4, 0.85))
+	_talk_button.connect("button_down", self, "_on_talk_down")
+	root.add_child(_talk_button)
+
+	_restart_button = _make_touch_button("REINICIAR", Color(0.54, 0.17, 0.89, 0.85))
+	_restart_button.connect("button_down", self, "_on_restart_down")
+	root.add_child(_restart_button)
+
+
+func _make_touch_button(text: String, accent: Color) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.06, 0.05, 0.09, 0.82)
+	normal.border_width_left = 3
+	normal.border_width_top = 3
+	normal.border_width_right = 3
+	normal.border_width_bottom = 3
+	normal.border_color = accent
+	normal.corner_radius_top_left = 28
+	normal.corner_radius_top_right = 28
+	normal.corner_radius_bottom_right = 28
+	normal.corner_radius_bottom_left = 28
+	normal.corner_detail = 8
+	var pressed := normal.duplicate()
+	pressed.bg_color = accent
+	b.add_stylebox_override("normal", normal)
+	b.add_stylebox_override("hover", normal)
+	b.add_stylebox_override("pressed", pressed)
+	b.add_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_color_override("font_color", Color(0.96, 0.97, 0.92))
+	b.add_color_override("font_color_pressed", Color(0.04, 0.05, 0.07))
+	b.add_color_override("font_color_hover", Color(0.96, 0.97, 0.92))
+	return b
+
+
+func _layout() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var portrait := vp.y > vp.x
+	var unit: float = min(vp.x, vp.y)
+
+	# Titulo nunca invade o FPS; dica encurta em tela estreita/retrato.
+	title.margin_right = max(220.0, vp.x - 170.0)
+	if _touch_mode:
+		hint.text = "Joystick: andar  |  FALAR: NPC  |  REINICIAR: quest"
+	elif portrait:
+		hint.text = "WASD/setas: andar  |  E: falar  |  R: reiniciar"
+	else:
+		hint.text = "WASD/setas: andar  |  E: falar com o NPC  |  R: reiniciar quest"
+
+	# Prompt e dialogo cabem em qualquer largura, acima dos controles.
+	var prompt_w: float = min(480.0, vp.x - 24.0)
+	prompt.margin_left = -prompt_w * 0.5
+	prompt.margin_right = prompt_w * 0.5
+	prompt.text = "Toque em FALAR para falar com o NPC" if _touch_mode else "Pressione E para falar com o NPC"
+	var dialog_w: float = min(640.0, vp.x - 24.0)
+	var dialog_h: float = clamp(vp.y * 0.20, 118.0, 170.0)
+	var dialog_bottom := -150.0 if _touch_mode else -58.0
+	dialog.margin_left = -dialog_w * 0.5
+	dialog.margin_right = dialog_w * 0.5
+	dialog.margin_top = dialog_bottom - dialog_h
+	dialog.margin_bottom = dialog_bottom
+	dialog.rect_pivot_offset = Vector2(dialog_w * 0.5, dialog_h * 0.5)
+
+	# Joystick e botoes proporcionais a menor dimensao: alvo de toque
+	# grande no celular, sem cobrir a tela no desktop/tablet.
+	_joy_radius = clamp(unit * 0.16, 72.0, 120.0)
+	_joy_center = Vector2(_joy_radius + 36.0, vp.y - _joy_radius - 64.0)
+	if _joy_touch_id == -1:
+		_joy_knob = _joy_center
+	var btn_w: float = clamp(unit * 0.30, 132.0, 190.0)
+	var btn_h: float = clamp(unit * 0.13, 64.0, 92.0)
+	_talk_button.rect_position = Vector2(vp.x - btn_w - 28.0, vp.y - btn_h * 2.0 - 84.0)
+	_talk_button.rect_size = Vector2(btn_w, btn_h)
+	_restart_button.rect_position = Vector2(vp.x - btn_w - 28.0, vp.y - btn_h - 64.0)
+	_restart_button.rect_size = Vector2(btn_w, btn_h)
+
+	var show := _touch_mode
+	_joy_layer.visible = show
+	_talk_button.visible = show
+	_restart_button.visible = show
+	if _joy_layer != null:
+		_joy_layer.update()
+
+
+func _draw_joystick() -> void:
+	if not _touch_mode:
+		return
+	_joy_layer.draw_circle(_joy_center, _joy_radius, Color(0.06, 0.05, 0.09, 0.45))
+	_joy_layer.draw_arc(_joy_center, _joy_radius, 0.0, TAU, 48, Color(0.0, 1.0, 0.4, 0.75), 4.0, true)
+	_joy_layer.draw_circle(_joy_knob, _joy_radius * 0.42, Color(0.0, 0.9, 0.4, 0.85))
+	_joy_layer.draw_arc(_joy_knob, _joy_radius * 0.42, 0.0, TAU, 40, Color(0.05, 0.04, 0.09, 0.9), 3.0, true)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed and not _touch_mode:
+			_touch_mode = true
+			_layout()
+		if event.pressed and _joy_touch_id == -1 and _is_joystick_area(event.position):
+			_joy_touch_id = event.index
+			_update_joystick(event.position)
+		elif not event.pressed and event.index == _joy_touch_id:
+			_release_joystick()
+	elif event is InputEventScreenDrag:
+		if event.index == _joy_touch_id:
+			_update_joystick(event.position)
+
+
+func _is_joystick_area(pos: Vector2) -> bool:
+	var vp := get_viewport().get_visible_rect().size
+	# Metade esquerda e metade inferior: nao rouba toque dos botoes/dialogo.
+	return pos.x < vp.x * 0.5 and pos.y > vp.y * 0.42
+
+
+func _update_joystick(pos: Vector2) -> void:
+	var offset := pos - _joy_center
+	if offset.length() > _joy_radius:
+		offset = offset.normalized() * _joy_radius
+	_joy_knob = _joy_center + offset
+	_move_vector = offset / _joy_radius
+	if _move_vector.length() < 0.14:
+		_move_vector = Vector2.ZERO
+	_joy_layer.update()
+
+
+func _release_joystick() -> void:
+	_joy_touch_id = -1
+	_move_vector = Vector2.ZERO
+	_joy_knob = _joy_center
+	_joy_layer.update()
+
+
+func get_move_vector() -> Vector2:
+	return _move_vector
+
+
+func is_touch_mode() -> bool:
+	return _touch_mode
+
+
+func _on_talk_down() -> void:
+	emit_signal("interact_pressed")
+
+
+func _on_restart_down() -> void:
+	emit_signal("restart_pressed")
+
+
+func _process(delta: float) -> void:
 	fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
-
 	if dialog.visible:
 		_dialog_time_left -= delta
 		if _dialog_time_left <= 0.0:
 			hide_dialog()
 
 
-func show_dialog( text: String, seconds := 5.0 ) -> void:
+func show_dialog(text: String, seconds := 5.0) -> void:
 	dialog_text.text = text
 	_dialog_time_left = seconds
 	dialog.visible = true
 	prompt.visible = false
-
 	dialog_tween.stop_all()
-	dialog.modulate = Color( 1, 1, 1, 0 )
-	dialog.rect_scale = Vector2( 0.92, 0.92 )
-	dialog_tween.interpolate_property( dialog, "modulate", Color( 1, 1, 1, 0 ), Color( 1, 1, 1, 1 ), 0.16, Tween.TRANS_QUAD, Tween.EASE_OUT )
-	dialog_tween.interpolate_property( dialog, "rect_scale", Vector2( 0.92, 0.92 ), Vector2.ONE, 0.20, Tween.TRANS_BACK, Tween.EASE_OUT )
+	dialog.modulate = Color(1, 1, 1, 0)
+	dialog.rect_scale = Vector2(0.92, 0.92)
+	dialog_tween.interpolate_property(dialog, "modulate", Color(1, 1, 1, 0), Color(1, 1, 1, 1), 0.16, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	dialog_tween.interpolate_property(dialog, "rect_scale", Vector2(0.92, 0.92), Vector2.ONE, 0.20, Tween.TRANS_BACK, Tween.EASE_OUT)
 	dialog_tween.start()
 
 
@@ -49,5 +242,5 @@ func is_dialog_visible() -> bool:
 	return dialog.visible
 
 
-func set_prompt_visible( value: bool ) -> void:
+func set_prompt_visible(value: bool) -> void:
 	prompt.visible = value and not dialog.visible
