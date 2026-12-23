@@ -37,6 +37,8 @@ func _ready() -> void:
 
 
 func _process( _delta: float ) -> void:
+	if team != null:
+		team.set_player_position( player.global_transform.origin )
 	var near := _is_player_near_npc()
 	hud.set_prompt_visible( near )
 
