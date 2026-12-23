@@ -1,0 +1,45 @@
+name: TABLE FORGE no navegador
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot 3.5.3 + templates HTML5
+        run: |
+          curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/3.5.3-stable/Godot_v3.5.3-stable_linux_headless.64.zip
+          unzip -o godot.zip && chmod +x Godot_v3.5.3-stable_linux_headless.64
+          curl -L -o templates.tpz https://github.com/godotengine/godot/releases/download/3.5.3-stable/Godot_v3.5.3-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/templates/3.5.3.stable
+          unzip -o templates.tpz -d /tmp/tpz && cp /tmp/tpz/templates/* ~/.local/share/godot/templates/3.5.3.stable/
+      - name: Exportar HTML5
+        run: |
+          mkdir -p build/web
+          ./Godot_v3.5.3-stable_linux_headless.64 --editor --quit || true
+          ./Godot_v3.5.3-stable_linux_headless.64 --export "HTML5" build/web/index.html
+          ls -lh build/web
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
