@@ -73,7 +73,8 @@ export class WorldRoom {
         me.walking = !!m.walking;
         this.broadcast({ t: "pos", id: me.id, x: me.x, z: me.z, ry: me.ry, walking: me.walking }, server);
       } else if (m.t === "npcs" && me.id === this.hostId && Array.isArray(m.list)) {
-        this.npcs = m.list.slice(0, 11).map((n) => [+n[0] || 0, +n[1] || 0, +n[2] || 0, n[3] ? 1 : 0]);
+        const clamp = (v, a, b) => Math.max(a, Math.min(b, +v || 0));
+        this.npcs = m.list.slice(0, 11).map((n) => [clamp(n[0], -9.4, 9.4), clamp(n[1], -9.6, -1.2), +n[2] || 0, n[3] ? 1 : 0]);
         this.broadcast({ t: "npcs", list: this.npcs }, server);
       } else if (m.t === "collect") {
         const i = m.i | 0;
@@ -94,7 +95,8 @@ export class WorldRoom {
     const leave = () => {
       if (me && this.players.delete(server)) {
         this.broadcast({ t: "leave", id: me.id, online: this.players.size });
-        if (this.hostId === me.id) this.electHost();
+        if (this.players.size === 0) { this.hostId = null; this.npcs = null; }
+        else if (this.hostId === me.id) this.electHost();
       }
     };
     server.addEventListener("close", leave);

@@ -28,10 +28,10 @@ var _spawn := Vector3(0, 0, 8)
 
 
 func _ready() -> void:
-	my_id = OS.get_unique_id()
-	if my_id == "":
-		randomize()
-		my_id = "p%d" % randi()
+	# Id unico por sessao: OS.get_unique_id() no navegador pode repetir
+	# entre aparelhos e os dois se acharem host (equipe some num deles).
+	randomize()
+	my_id = "%s-%d" % [OS.get_unique_id(), randi()]
 	_ws.connect("connection_established", self, "_on_open")
 	_ws.connect("connection_closed", self, "_on_closed")
 	_ws.connect("connection_error", self, "_on_closed")
@@ -74,7 +74,13 @@ func _on_closed(_was_clean := false) -> void:
 
 
 func _on_data() -> void:
-	var pkt := _ws.get_peer(1).get_packet()
+	# Drena TODOS os pacotes da fila: ler um so por sinal acumula atraso
+	# e o follower fica preso em posicao velha dos NPCs.
+	while _ws.get_peer(1).get_available_packet_count() > 0:
+		_handle_packet(_ws.get_peer(1).get_packet())
+
+
+func _handle_packet(pkt: PoolByteArray) -> void:
 	var parsed = JSON.parse(pkt.get_string_from_utf8())
 	if parsed.error != OK or typeof(parsed.result) != TYPE_DICTIONARY:
 		return
@@ -153,7 +159,7 @@ func _layout_status() -> void:
 	if _label == null:
 		return
 	var vp := get_viewport().get_visible_rect().size
-	_label.rect_position = Vector2(max(14.0, vp.x - 330.0), 12)
+	_label.rect_position = Vector2(max(14.0, vp.x - 330.0), 48)
 	_label.rect_size = Vector2(316, 24)
 	_label.align = Label.ALIGN_RIGHT
 

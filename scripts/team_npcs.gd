@@ -14,12 +14,19 @@ var _time := 0.0
 var _rng := RandomNumberGenerator.new()
 var _player_pos := Vector3(0, 0, 8)
 var _has_player := false
+var _following := false
 
 
 func _ready() -> void:
 	_rng.seed = 20261223
 	for spec in _roster():
 		_spawn(spec)
+
+
+# Follower do mundo sincronizado: posicoes vem do host (main.gd aplica),
+# aqui so anima. Sem host fresco, volta a viver local (nunca some do mapa).
+func set_following(v: bool) -> void:
+	_following = v
 
 
 func set_player_position(pos: Vector3) -> void:
@@ -200,7 +207,17 @@ func _live(m: Dictionary, delta: float) -> void:
 	var spec: Dictionary = m["spec"]
 	var b: Dictionary = m["behavior"]
 	var pos: Vector3 = holder.translation
+	# Watchdog: fora da praca ou NaN (posicao remota velha/invalida) volta pra casa.
+	if is_nan(pos.x) or is_nan(pos.z) or abs(pos.x) > 12.0 or pos.z < -12.0 or pos.z > 2.0:
+		holder.translation = m["home"]
+		m["target"] = m["home"]
+		m["velocity"] = Vector3.ZERO
+		pos = holder.translation
 	var celebrating: bool = _time < float(m["celebrate_until"])
+	if _following:
+		holder.visible = true
+		_animate(m, delta, celebrating, false)
+		return
 	var player_dist := 999.0
 	if _has_player:
 		player_dist = Vector2(_player_pos.x - pos.x, _player_pos.z - pos.z).length()
