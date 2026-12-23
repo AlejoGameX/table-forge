@@ -2,8 +2,8 @@ extends CanvasLayer
 
 # HUD responsiva: titulo, dica, FPS, prompt, dialogo e controles touch.
 # Mobile: joystick virtual (metade esquerda) + botoes FALAR/REINICIAR
-# grandes e tocaveis. Desktop: teclado segue igual, touch so aparece
-# se houver toque/tela sensivel ao toque.
+# grandes e tocaveis. Desktop: teclado segue igual e os comandos de
+# celular nunca aparecem, mesmo em PC com tela sensivel ao toque.
 
 signal interact_pressed
 signal restart_pressed
@@ -41,15 +41,18 @@ func _ready() -> void:
 
 
 func _detect_touch() -> bool:
-	# PC NUNCA mostra comandos de celular: tamanho de janela nao conta
-	# (janela pequena no PC ligava o touch) nem mouse emulado.
-	# So aparelho movel de verdade: user-agent mobile, ou ponteiro
-	# primario grosseiro (dedo) com toque. PC com tela touch tem
-	# ponteiro primario fino (mouse), entao fica no teclado.
+	# PC NUNCA mostra comandos de celular. A regra antiga aceitava
+	# apenas "(pointer: coarse) + maxTouchPoints"; alguns PCs/navegadores
+	# com tela touch reportam isso e ligavam joystick/FALAR/REINICIAR.
+	# Agora desktop conhecido (Windows, ChromeOS, Linux X11 e Mac sem
+	# toque de iPad) e excluido antes de qualquer teste de ponteiro.
+	# Celular/tablet entra pelo user-agent mobile, userAgentData.mobile
+	# ou iPad em modo desktop; o fallback por ponteiro exige dedo como
+	# ponteiro primario, sem mouse/trackpad fino e sem hover.
 	if Engine.has_singleton("JavaScript"):
 		var js = Engine.get_singleton("JavaScript")
 		if js != null:
-			var result = js.eval("((/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0)) ? 1 : 0)")
+			var result = js.eval("""(function(){var ua=navigator.userAgent||'';var touch=navigator.maxTouchPoints||0;var mobileUA=/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua);var mobileData=!!(navigator.userAgentData&&navigator.userAgentData.mobile===true);var iPadDesktop=/Macintosh/i.test(ua)&&touch>1;if(mobileUA||mobileData||iPadDesktop)return 1;var desktopUA=/Windows NT|CrOS|X11;.*Linux|Macintosh/i.test(ua);if(desktopUA)return 0;if(!window.matchMedia)return 0;var coarse=window.matchMedia('(pointer: coarse)').matches;var fine=window.matchMedia('(pointer: fine)').matches;var hover=window.matchMedia('(hover: hover)').matches;return coarse&&touch>0&&!fine&&!hover?1:0;})()""")
 			return bool(result)
 	var os_name := OS.get_name()
 	return os_name == "Android" or os_name == "iOS"
