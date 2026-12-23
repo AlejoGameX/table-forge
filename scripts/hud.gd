@@ -41,23 +41,18 @@ func _ready() -> void:
 
 
 func _detect_touch() -> bool:
-	# Nao confiar so na dica do sistema: no Chrome Android ela falhou e
-	# o HUD nasceu em modo WASD sem joystick/botoes. Retrato ou tela
-	# estreita/baixa = mobile na pratica, touch sempre ligado.
-	var vp := get_viewport().get_visible_rect().size
-	if vp.y > vp.x:
-		return true
-	if vp.x <= 1100.0 or vp.y <= 620.0:
-		return true
-	if OS.has_touchscreen_ui_hint():
-		return true
+	# PC NUNCA mostra comandos de celular: tamanho de janela nao conta
+	# (janela pequena no PC ligava o touch) nem mouse emulado.
+	# So aparelho movel de verdade: user-agent mobile, ou ponteiro
+	# primario grosseiro (dedo) com toque. PC com tela touch tem
+	# ponteiro primario fino (mouse), entao fica no teclado.
 	if Engine.has_singleton("JavaScript"):
 		var js = Engine.get_singleton("JavaScript")
 		if js != null:
-			var result = js.eval("((('ontouchstart' in window) || navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')) ? 1 : 0)")
-			if result:
-				return true
-	return false
+			var result = js.eval("((/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0)) ? 1 : 0)")
+			return bool(result)
+	var os_name := OS.get_name()
+	return os_name == "Android" or os_name == "iOS"
 
 
 func _build_touch_controls() -> void:
@@ -113,10 +108,9 @@ func _layout() -> void:
 	var portrait := vp.y > vp.x
 	var unit: float = min(vp.x, vp.y)
 
-	# Reavalia a cada resize/rotacao: virou retrato ou estreitou,
-	# touch liga e fica ligado (nunca volta pra WASD no mobile).
-	if not _touch_mode and (portrait or vp.x <= 1100.0 or vp.y <= 620.0):
-		_touch_mode = true
+	# Touch e definido pelo aparelho (_detect_touch), nunca pelo
+	# tamanho da janela: redimensionar/rotacionar nao liga touch no PC
+	# nem desliga no celular (que joga na horizontal).
 
 	# Titulo nunca invade o FPS; dica encurta em tela estreita/retrato.
 	title.margin_right = max(220.0, vp.x - 170.0)
@@ -174,10 +168,10 @@ func _draw_joystick() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not _touch_mode:
+		# PC: nenhum comando de celular, nem por clique/toque emulado.
+		return
 	if event is InputEventScreenTouch:
-		if event.pressed and not _touch_mode:
-			_touch_mode = true
-			_layout()
 		if event.pressed and _joy_touch_id == -1 and _is_joystick_area(event.position):
 			_joy_touch_id = event.index
 			_update_joystick(event.position)
@@ -187,11 +181,8 @@ func _input(event: InputEvent) -> void:
 		if event.index == _joy_touch_id:
 			_update_joystick(event.position)
 	elif event is InputEventMouseButton and event.button_index == BUTTON_LEFT:
-		# Fallback: toque emulado como mouse tambem liga e move o joystick.
+		# So no mobile: toque emulado como mouse move o joystick.
 		if event.pressed and _is_joystick_area(event.position):
-			if not _touch_mode:
-				_touch_mode = true
-				_layout()
 			_joy_mouse = true
 			_update_joystick(event.position)
 		elif not event.pressed and _joy_mouse:
