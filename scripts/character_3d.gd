@@ -293,134 +293,143 @@ static func build_agent(spec: Dictionary) -> Dictionary:
 		_rbox(leg, Vector3(0, -0.35, 0.08), shoe_size, accent if acc == "dnak" else dark, Vector3.ZERO, 0.0, 0.85)
 		_rbox(leg, Vector3(0, -0.44, 0.08), Vector3(shoe_size.x + 0.04, 0.07, shoe_size.z + 0.04), WHITE, Vector3.ZERO, 0.0, 0.9)
 
-	# Tronco: jaqueta oversized no DnaK, roupa do setor nos agentes
-	_rbox(body, Vector3(0, 0.68, 0), Vector3(0.70 * wide, 0.56, 0.46), shirt, Vector3.ZERO, 0.0, 0.6)
-	_rbox(body, Vector3(0, 0.68, 0.235), Vector3(0.15, 0.46, 0.05), dark, Vector3.ZERO, 0.0, 0.9)
-	_rbox(body, Vector3(0, 0.44, 0), Vector3(0.72 * wide, 0.14, 0.48), dark, Vector3.ZERO, 0.0, 0.7)
-	_rbox(body, Vector3(0, 0.44, 0.25), Vector3(0.16, 0.11, 0.05), GOLD, Vector3.ZERO, 0.0, 0.8)
-	# Emblema do setor no peito
-	_prism(body, Vector3(0.20 * wide, 0.80, 0.26), Vector3(0.20, 0.30, 0.08), accent, Vector3(0, 0, 0), 0.65)
+	# Fotos Time de Agentes: pelucia bege, roupa individual; jaqueta/colete
+	# preto aberto so em DnaK, ATLAS, FORJA, REC e GATILHO.
+	var fur := Color(0.96, 0.89, 0.76)
+	var jacket := acc in ["dnak", "atlas", "forja", "rec", "gatillo"]
+	_rbox(body, Vector3(0, 0.68, 0), Vector3(0.72 * wide, 0.58, 0.48), shirt, Vector3.ZERO, 0.0, 0.65)
+	if jacket:
+		_rbox(body, Vector3(-0.30 * wide, 0.68, 0.10), Vector3(0.24, 0.60, 0.42), Color(0.07, 0.07, 0.09), Vector3(0, -10, 0), 0.0, 0.7)
+		_rbox(body, Vector3(0.30 * wide, 0.68, 0.10), Vector3(0.24, 0.60, 0.42), Color(0.07, 0.07, 0.09), Vector3(0, 10, 0), 0.0, 0.7)
+		_rbox(body, Vector3(0, 0.68, -0.20), Vector3(0.74 * wide, 0.60, 0.16), Color(0.07, 0.07, 0.09), Vector3.ZERO, 0.0, 0.7)
+	if acc == "atlas":
+		_prism(body, Vector3(0.30 * wide, 0.78, 0.34), Vector3(0.20, 0.20, 0.05), Color(0.54, 0.17, 0.89), Vector3(0, 0, 45), 0.5)
+	if acc == "pixel":
+		_rbox(body, Vector3(0.18, 0.66, 0.26), Vector3(0.20, 0.20, 0.05), shirt.darkened(0.15), Vector3.ZERO, 0.0, 0.8)
 
 	var arm_l := _pivot(body, Vector3(-0.44 * wide, 0.88, 0))
 	var arm_r := _pivot(body, Vector3(0.44 * wide, 0.88, 0))
 	for arm in [arm_l, arm_r]:
-		_rbox(arm, Vector3(0, -0.13, 0), Vector3(0.26, 0.32, 0.28), dark, Vector3.ZERO, 0.0, 0.85)
-		_sphere(arm, Vector3(0, -0.37, 0), 0.12, skin)
+		_rbox(arm, Vector3(0, -0.13, 0), Vector3(0.27, 0.34, 0.29), Color(0.07, 0.07, 0.09) if jacket else shirt, Vector3.ZERO, 0.0, 0.85)
+		_sphere(arm, Vector3(0, -0.38, 0), 0.13, fur)
 	# Braco direito levantado acenando (pose fixa, fundida depois)
 	arm_r.rotation_degrees = Vector3(-150, 0, -18)
 
 	var head := _pivot(body, Vector3(0, 0.98, 0))
-	_rbox(head, Vector3(0, 0.0, 0), Vector3(0.24, 0.18, 0.24), skin.darkened(0.12), Vector3.ZERO, 0.0, 0.8)
-	_rbox(head, Vector3(0, 0.52, 0), Vector3(1.08 * wide, 0.98, 0.96), skin, Vector3.ZERO, 0.0, 0.62)
-	_sphere(head, Vector3(-0.21, 0.52, 0.45), 0.085, EYE, Vector3(0.85, 1.25, 0.55))
-	_sphere(head, Vector3(0.21, 0.52, 0.45), 0.085, EYE, Vector3(0.85, 1.25, 0.55))
-	_sphere(head, Vector3(-0.185, 0.58, 0.50), 0.030, WHITE)
-	_sphere(head, Vector3(0.235, 0.58, 0.50), 0.030, WHITE)
-	_sphere(head, Vector3(-0.36 * wide, 0.36, 0.42), 0.075, BLUSH, Vector3(1.15, 0.7, 0.45))
-	_sphere(head, Vector3(0.36 * wide, 0.36, 0.42), 0.075, BLUSH, Vector3(1.15, 0.7, 0.45))
-	_rbox(head, Vector3(0, 0.32, 0.47), Vector3(0.14, 0.05, 0.05), MOUTH, Vector3.ZERO, 0.0, 0.9)
-	# Cabelo base chibi
-	_rbox(head, Vector3(0, 0.86, -0.08), Vector3(1.14 * wide, 0.52, 1.00), hair, Vector3(-6, 0, 0), 0.0, 0.7)
-	_rbox(head, Vector3(-0.34, 0.82, 0.40), Vector3(0.36, 0.30, 0.22), hair, Vector3(-10, 0, 8), 0.0, 0.8)
-	_rbox(head, Vector3(0.0, 0.88, 0.42), Vector3(0.38, 0.30, 0.22), hair, Vector3(-12, 0, 0), 0.0, 0.8)
-	_rbox(head, Vector3(0.34, 0.82, 0.40), Vector3(0.36, 0.30, 0.22), hair, Vector3(-10, 0, -8), 0.0, 0.8)
-	_rbox(head, Vector3(-0.55 * wide, 0.52, -0.06), Vector3(0.16, 0.62, 0.42), hair, Vector3.ZERO, 0.0, 0.8)
-	_rbox(head, Vector3(0.55 * wide, 0.52, -0.06), Vector3(0.16, 0.62, 0.42), hair, Vector3.ZERO, 0.0, 0.8)
+	# Raca das fotos: pelucia bege redonda, focinho porquinho verde neon,
+	# orelhas pontudas felpudas pontas verdes, blush/listras, bone preto.
+	_sphere(head, Vector3(0, 0.52, 0), 0.56, fur, Vector3(1.08 * wide, 0.96, 0.90))
+	if acc == "dnak":
+		for i in range(10):
+			var aa := TAU * float(i) / 10.0
+			_sphere(head, Vector3(cos(aa) * 0.58, 0.52 + sin(aa) * 0.50, -0.10), 0.20, fur.darkened(0.04), Vector3.ONE)
+	for side in [-1.0, 1.0]:
+		_cone(head, Vector3(side * 0.48 * wide, 1.08, -0.02), 0.02, 0.24, 0.58, fur, Vector3(0, 0, side * -18.0))
+		_cone(head, Vector3(side * 0.58 * wide, 1.28, -0.02), 0.01, 0.13, 0.30, Color(0.05, 0.10, 0.08) if acc == "fecho" else Color(0.0, 0.95, 0.35), Vector3(0, 0, side * -18.0), 0.25)
+	if acc == "escudo":
+		_sphere(head, Vector3(0, 0.92, -0.03), 0.56, Color(0.06, 0.06, 0.08), Vector3(1.05, 0.62, 0.92))
+		_rbox(head, Vector3(-0.34, 0.88, 0.43), Vector3(0.16, 0.12, 0.05), Color(0.0, 1.0, 0.4), Vector3(0, 0, -25), 0.4, 0.8)
+		_rbox(head, Vector3(0.34, 0.88, 0.43), Vector3(0.16, 0.12, 0.05), Color(0.0, 1.0, 0.4), Vector3(0, 0, 25), 0.4, 0.8)
+	elif acc != "ponte":
+		_sphere(head, Vector3(0, 0.98, -0.05), 0.50, Color(0.06, 0.06, 0.08), Vector3(1.02, 0.55, 0.92))
+		_rbox(head, Vector3(0, 0.91, 0.48), Vector3(0.72, 0.09, 0.34), Color(0.06, 0.06, 0.08), Vector3(-8, 0, 0), 0.0, 0.85)
+	_sphere(head, Vector3(-0.23, 0.52, 0.49), 0.085, EYE, Vector3.ONE)
+	_sphere(head, Vector3(0.23, 0.52, 0.49), 0.085, EYE, Vector3.ONE)
+	_sphere(head, Vector3(-0.20, 0.58, 0.56), 0.028, WHITE)
+	_sphere(head, Vector3(0.26, 0.58, 0.56), 0.028, WHITE)
+	# Focinho: contorno verde neon; FECHO solido.
+	_sphere(head, Vector3(0, 0.43, 0.52), 0.16, Color(0.0, 1.0, 0.35), Vector3(1.25, 0.82, 0.35), 0.55)
+	if acc != "fecho":
+		_sphere(head, Vector3(0, 0.43, 0.56), 0.135, fur, Vector3(1.25, 0.82, 0.30))
+	_sphere(head, Vector3(-0.055, 0.43, 0.61), 0.025, Color(0.0, 0.75, 0.28) if acc != "fecho" else Color(0.05, 0.25, 0.12), Vector3(0.7, 1.2, 0.4), 0.4)
+	_sphere(head, Vector3(0.055, 0.43, 0.61), 0.025, Color(0.0, 0.75, 0.28) if acc != "fecho" else Color(0.05, 0.25, 0.12), Vector3(0.7, 1.2, 0.4), 0.4)
+	_sphere(head, Vector3(-0.38 * wide, 0.36, 0.45), 0.10, Color(1.0, 0.62, 0.66), Vector3(1.15, 0.75, 0.35))
+	_sphere(head, Vector3(0.38 * wide, 0.36, 0.45), 0.10, Color(1.0, 0.62, 0.66), Vector3(1.15, 0.75, 0.35))
+	var both_stripes := acc in ["forja", "rec", "radar", "base", "escudo"]
+	for side2 in [-1.0, 1.0]:
+		if side2 < 0.0 or both_stripes:
+			_rbox(head, Vector3(side2 * 0.39 * wide, 0.40, 0.53), Vector3(0.16, 0.035, 0.03), Color(0.0, 1.0, 0.35), Vector3(0, side2 * 18.0, side2 * -18.0), 0.55, 0.9)
+			_rbox(head, Vector3(side2 * 0.40 * wide, 0.33, 0.52), Vector3(0.15, 0.035, 0.03), Color(0.0, 1.0, 0.35), Vector3(0, side2 * 18.0, side2 * -18.0), 0.55, 0.9)
+	if acc == "dnak":
+		_rbox(head, Vector3(-0.23, 0.69, 0.52), Vector3(0.18, 0.035, 0.03), EYE, Vector3(0, 0, 14), 0.0, 0.9)
+		_rbox(head, Vector3(0.23, 0.69, 0.52), Vector3(0.18, 0.035, 0.03), EYE, Vector3(0, 0, -14), 0.0, 0.9)
+	elif acc != "radar" and acc != "escudo":
+		_rbox(head, Vector3(0.25, 0.71, 0.52), Vector3(0.20, 0.04, 0.03), EYE, Vector3(0, 0, 24), 0.0, 0.9)
+	if acc == "escudo":
+		_sphere(head, Vector3(0, 0.24, 0.50), 0.11, Color(0.25, 0.08, 0.10), Vector3(1.25, 0.85, 0.35))
+		_sphere(head, Vector3(0, 0.20, 0.55), 0.07, Color(1.0, 0.45, 0.55), Vector3(1.2, 0.65, 0.35))
+	else:
+		_rbox(head, Vector3(-0.08, 0.26, 0.52), Vector3(0.17, 0.035, 0.03), EYE, Vector3(0, 0, -18), 0.0, 0.9)
+		_rbox(head, Vector3(0.08, 0.26, 0.52), Vector3(0.17, 0.035, 0.03), EYE, Vector3(0, 0, 18), 0.0, 0.9)
 
 	match acc:
 		"dnak":
-			# Espetos, faixa neon, orelhinhas de porco verde neon
-			_cone(head, Vector3(-0.28, 1.26, -0.06), 0.0, 0.18, 0.46, hair, Vector3(0, 0, 16))
-			_cone(head, Vector3(0.02, 1.34, -0.08), 0.0, 0.19, 0.54, hair, Vector3(-8, 0, 0))
-			_cone(head, Vector3(0.32, 1.24, -0.04), 0.0, 0.17, 0.42, hair, Vector3(0, 0, -18))
-			_rbox(head, Vector3(0, 0.76, 0.47), Vector3(0.98, 0.14, 0.10), Color(0.0, 1.0, 0.4), Vector3.ZERO, 0.35, 0.85)
-			_cone(head, Vector3(-0.52, 1.12, 0.02), 0.0, 0.16, 0.34, Color(0.0, 1.0, 0.4), Vector3(0, 0, 24), 0.35)
-			_cone(head, Vector3(0.52, 1.12, 0.02), 0.0, 0.16, 0.34, Color(0.0, 1.0, 0.4), Vector3(0, 0, -24), 0.35)
-			# Corrente dourada grossa + pingente helix DNA verde/roxo
-			for i in range(7):
-				var a := -0.9 + float(i) * 0.3
-				_sphere(body, Vector3(sin(a) * 0.34, 0.92 - cos(a) * 0.16, 0.30), 0.055, GOLD, Vector3.ONE, 0.45)
-			for i in range(5):
-				var t := float(i) / 4.0
-				var y := 0.78 - t * 0.34
-				_sphere(body, Vector3(sin(t * 6.28) * 0.09, y, 0.34), 0.045, Color(0.0, 1.0, 0.4), Vector3.ONE, 0.8)
-				_sphere(body, Vector3(-sin(t * 6.28) * 0.09, y, 0.34), 0.045, Color(0.54, 0.17, 0.89), Vector3.ONE, 0.8)
+			for i in range(9):
+				var a := -1.0 + float(i) * 0.25
+				_sphere(body, Vector3(sin(a) * 0.32, 0.94 - cos(a) * 0.14, 0.31), 0.045, Color(0.82,0.84,0.88), Vector3.ONE, 0.35)
+			_prism(arm_l, Vector3(-0.08,-0.52,0.24), Vector3(0.62,0.34,0.10), Color(0.25,0.55,1.0), Vector3(0,-28,-18), 0.25)
+			_prism(body, Vector3(-0.31*wide,0.78,0.34), Vector3(0.20,0.24,0.05), Color(0.54,0.17,0.89), Vector3.ZERO, 0.4)
 		"atlas":
-			# Globo/compasso na mao + coroa de louros dourada
-			_sphere(arm_l, Vector3(0, -0.48, 0.10), 0.24, Color(0.15, 0.45, 0.95), Vector3.ONE, 0.25)
-			_sphere(arm_l, Vector3(-0.08, -0.42, 0.28), 0.10, Color(0.0, 0.85, 0.34), Vector3(1.2, 0.8, 0.5), 0.25)
-			for i in range(5):
-				var a2 := -0.8 + float(i) * 0.4
-				_sphere(head, Vector3(sin(a2) * 0.52, 1.08 + cos(a2) * 0.10, 0.18), 0.07, GOLD, Vector3(0.7, 1.3, 0.5), 0.4)
+			for i in range(9):
+				var a2 := -1.0 + float(i) * 0.25
+				_sphere(body, Vector3(sin(a2) * 0.30, 0.94 - cos(a2) * 0.13, 0.31), 0.04, Color(0.82,0.84,0.88), Vector3.ONE, 0.3)
+			_cone(arm_l, Vector3(0,-0.52,0.24), 0.28,0.28,0.10, GOLD, Vector3(90,0,0), 0.45)
+			_cone(arm_l, Vector3(0,-0.52,0.31), 0.21,0.21,0.05, Color(0.92,0.95,1.0), Vector3(90,0,0), 0.2)
+			_prism(arm_l, Vector3(0,-0.52,0.36), Vector3(0.08,0.34,0.04), Color(0.54,0.17,0.89), Vector3(0,0,35), 0.5)
 		"forja":
-			# Martelo grande + avental + oculos de forja na testa
-			_rbox(body, Vector3(0, 0.62, 0.26), Vector3(0.52, 0.52, 0.06), Color(0.35, 0.22, 0.14), Vector3.ZERO, 0.0, 0.8)
-			_rbox(arm_l, Vector3(0, -0.62, 0.08), Vector3(0.10, 0.62, 0.10), Color(0.45, 0.28, 0.15), Vector3(18, 0, 0), 0.0, 0.85)
-			_rbox(arm_l, Vector3(0, -0.92, 0.18), Vector3(0.42, 0.24, 0.24), Color(0.45, 0.47, 0.55), Vector3.ZERO, 0.0, 0.7)
-			_rbox(head, Vector3(-0.21, 0.80, 0.48), Vector3(0.26, 0.16, 0.08), accent, Vector3.ZERO, 0.3, 0.85)
-			_rbox(head, Vector3(0.21, 0.80, 0.48), Vector3(0.26, 0.16, 0.08), accent, Vector3.ZERO, 0.3, 0.85)
+			_rbox(arm_l, Vector3(0,-0.62,0.10), Vector3(0.10,0.66,0.10), Color(0.62,0.42,0.24), Vector3(14,0,18),0,0.85)
+			_rbox(arm_l, Vector3(-0.12,-0.94,0.20), Vector3(0.46,0.26,0.26), Color(0.38,0.40,0.46), Vector3(0,0,12),0,0.7)
+			for side in [-1.0,1.0]:
+				_cone(head, Vector3(side*0.22,1.02,0.42),0.17,0.17,0.10,Color(0.85,0.42,0.12),Vector3(90,0,0),0.3)
+				_cone(head, Vector3(side*0.22,1.02,0.48),0.11,0.11,0.04,Color(0.25,0.45,0.55),Vector3(90,0,0),0.3)
 		"rec":
-			# Camera com REC vermelho + fone de ouvido
-			_rbox(arm_l, Vector3(0, -0.50, 0.16), Vector3(0.44, 0.30, 0.34), Color(0.12, 0.12, 0.18), Vector3.ZERO, 0.0, 0.75)
-			_cone(arm_l, Vector3(0, -0.50, 0.42), 0.13, 0.17, 0.18, Color(0.25, 0.25, 0.35), Vector3(90, 0, 0))
-			_sphere(arm_l, Vector3(0.16, -0.32, 0.34), 0.05, Color(1.0, 0.1, 0.15), Vector3.ONE, 1.0)
-			_rbox(head, Vector3(-0.58, 0.55, 0), Vector3(0.14, 0.34, 0.34), accent, Vector3.ZERO, 0.2, 0.85)
-			_rbox(head, Vector3(0.58, 0.55, 0), Vector3(0.14, 0.34, 0.34), accent, Vector3.ZERO, 0.2, 0.85)
-			_rbox(head, Vector3(0, 1.10, 0), Vector3(1.05, 0.12, 0.30), accent, Vector3.ZERO, 0.2, 0.85)
-		"gatillo":
-			# Raio/gatilho dourado gigante + megafone
-			_prism(body, Vector3(-0.18, 0.72, 0.30), Vector3(0.22, 0.52, 0.08), GOLD, Vector3(0, 0, 18), 0.8)
-			_prism(body, Vector3(-0.05, 0.48, 0.30), Vector3(0.20, 0.42, 0.08), GOLD, Vector3(0, 0, -24), 0.8)
-			_cone(arm_l, Vector3(0, -0.52, 0.22), 0.26, 0.09, 0.44, accent, Vector3(90, 0, 0), 0.3)
-		"pixel":
-			# Oculos pixel quadrado + paleta de cores + pixels no cabelo
-			_rbox(head, Vector3(-0.21, 0.54, 0.50), Vector3(0.30, 0.30, 0.06), accent, Vector3.ZERO, 0.35, 0.35)
-			_rbox(head, Vector3(0.21, 0.54, 0.50), Vector3(0.30, 0.30, 0.06), accent, Vector3.ZERO, 0.35, 0.35)
-			_rbox(head, Vector3(-0.21, 0.54, 0.54), Vector3(0.18, 0.18, 0.04), Color(0.35, 0.9, 1.0), Vector3.ZERO, 0.5, 0.35)
-			_rbox(head, Vector3(0.21, 0.54, 0.54), Vector3(0.18, 0.18, 0.04), Color(0.35, 0.9, 1.0), Vector3.ZERO, 0.5, 0.35)
+			for i in range(8):
+				var a3 := -0.9 + float(i)*0.26
+				_sphere(body, Vector3(sin(a3)*0.30,0.94-cos(a3)*0.12,0.31),0.038,Color(0.82,0.84,0.88),Vector3.ONE,0.3)
+			_rbox(arm_l, Vector3(0,-0.62,0.28),Vector3(0.68,0.42,0.08),Color(0.08,0.08,0.10),Vector3(0,0,-6),0,0.75)
+			_rbox(arm_l, Vector3(0,-0.38,0.30),Vector3(0.70,0.16,0.09),Color(0.08,0.08,0.10),Vector3(0,0,14),0,0.75)
 			for i in range(4):
-				_rbox(head, Vector3(-0.42 + float(i) * 0.28, 1.22, 0.05), Vector3(0.18, 0.18, 0.18), [Color(1, 0.3, 0.5), Color(1, 0.78, 0.2), Color(0, 1, 0.4), Color(0.35, 0.9, 1)][i], Vector3(0, float(i) * 12.0, 0), 0.5, 0.3)
-			_sphere(arm_l, Vector3(0, -0.48, 0.14), 0.26, Color(0.85, 0.65, 0.40), Vector3(1.15, 0.85, 0.35))
-			_sphere(arm_l, Vector3(-0.12, -0.40, 0.24), 0.06, Color(1, 0.2, 0.3), Vector3.ONE, 0.4)
-			_sphere(arm_l, Vector3(0.10, -0.52, 0.24), 0.06, Color(0, 0.6, 1), Vector3.ONE, 0.4)
+				_rbox(arm_l, Vector3(-0.24+float(i)*0.16,-0.38+float(i)*0.035,0.36),Vector3(0.09,0.15,0.04),WHITE if i%2==0 else Color(0.9,0.15,0.18),Vector3(0,0,14),0.25,0.8)
+				_rbox(arm_l, Vector3(-0.24+float(i)*0.16,-0.50,0.34),Vector3(0.09,0.12,0.04),Color(0.9,0.15,0.18) if i%2==0 else WHITE,Vector3.ZERO,0.25,0.8)
+		"gatillo":
+			for i in range(9):
+				var a4 := -1.0 + float(i)*0.25
+				_sphere(body, Vector3(sin(a4)*0.31,0.94-cos(a4)*0.14,0.31),0.042,Color(0.82,0.84,0.88),Vector3.ONE,0.35)
+			_cone(arm_l, Vector3(0,-0.54,0.28),0.34,0.10,0.52,Color(0.45,1.0,0.05),Vector3(90,0,0),0.45)
+			_cone(arm_l, Vector3(0,-0.54,0.55),0.36,0.34,0.06,Color(0.06,0.06,0.08),Vector3(90,0,0),0.2)
+		"pixel":
+			_rbox(arm_l, Vector3(0,-0.58,0.16),Vector3(0.09,0.58,0.09),Color(0.82,0.58,0.32),Vector3(12,0,16),0,0.85)
+			_cone(arm_l, Vector3(-0.10,-0.92,0.24),0.02,0.13,0.34,Color(1.0,0.18,0.55),Vector3(180,0,16),0.45)
 		"radar":
-			# Antena parabólica na cabeca + aneis de sinal
-			_rbox(head, Vector3(0, 1.18, 0), Vector3(0.10, 0.34, 0.10), dark, Vector3.ZERO, 0.0, 0.85)
-			_cone(head, Vector3(0, 1.48, 0.10), 0.42, 0.10, 0.30, accent, Vector3(55, 0, 0), 0.35)
-			_sphere(head, Vector3(0, 1.52, 0.28), 0.07, Color(0, 1, 0.4), Vector3.ONE, 1.0)
-			for i in range(3):
-				_sphere(body, Vector3(0.34, 1.02 + float(i) * 0.16, 0.30), 0.045 + float(i) * 0.02, accent, Vector3.ONE, 0.8)
+			_rbox(head, Vector3(0,1.34,0),Vector3(0.07,0.42,0.07),Color(0.06,0.06,0.08),Vector3.ZERO,0,0.9)
+			for i in range(16):
+				var a5 := TAU*float(i)/16.0
+				_sphere(head, Vector3(cos(a5)*0.28,1.78+sin(a5)*0.28,0.05),0.045,Color(0.06,0.06,0.08))
+			_rbox(head, Vector3(0,1.78,0.05),Vector3(0.58,0.06,0.06),Color(0.06,0.06,0.08),Vector3.ZERO,0,0.9)
+			_rbox(head, Vector3(0,1.78,0.05),Vector3(0.06,0.58,0.06),Color(0.06,0.06,0.08),Vector3.ZERO,0,0.9)
+			_sphere(head, Vector3(0,1.78,0.10),0.10,Color(1.0,0.12,0.15),Vector3.ONE,0.8)
 		"base":
-			# Engrenagem/base + grafico de barras no peito + headset
-			for i in range(3):
-				_rbox(body, Vector3(-0.18 + float(i) * 0.18, 0.58 + float(i) * 0.09, 0.28), Vector3(0.13, 0.24 + float(i) * 0.18, 0.06), accent, Vector3.ZERO, 0.5, 0.7)
-			_rbox(head, Vector3(-0.58, 0.55, 0), Vector3(0.14, 0.32, 0.32), dark, Vector3.ZERO, 0.0, 0.85)
-			_rbox(head, Vector3(0.58, 0.55, 0), Vector3(0.14, 0.32, 0.32), dark, Vector3.ZERO, 0.0, 0.85)
-			_rbox(head, Vector3(0.34, 0.34, 0.44), Vector3(0.30, 0.07, 0.07), dark, Vector3(0, -24, 0), 0.0, 0.9)
-			_cone(arm_l, Vector3(0, -0.50, 0.10), 0.22, 0.22, 0.16, GOLD, Vector3(90, 0, 0), 0.4)
+			_rbox(arm_l, Vector3(0,-0.62,0.26),Vector3(0.52,0.68,0.07),Color(0.62,0.42,0.24),Vector3(0,0,-5),0,0.8)
+			_rbox(arm_l, Vector3(0,-0.62,0.31),Vector3(0.42,0.56,0.04),WHITE,Vector3(0,0,-5),0.1,0.85)
+			_rbox(arm_l, Vector3(0,-0.30,0.34),Vector3(0.22,0.12,0.06),Color(0.65,0.68,0.72),Vector3.ZERO,0.25,0.8)
 		"ponte":
-			# Arco de ponte sobre a cabeca + coracao no peito
-			for i in range(7):
-				var a3 := PI * float(i) / 6.0
-				_rbox(head, Vector3(cos(a3) * 0.58, 0.92 + sin(a3) * 0.42, 0.05), Vector3(0.20, 0.14, 0.20), accent, Vector3(0, 0, rad2deg(a3) - 90.0), 0.3, 0.8)
-			_sphere(body, Vector3(-0.10, 0.78, 0.30), 0.11, Color(1, 0.35, 0.5), Vector3.ONE, 0.55)
-			_sphere(body, Vector3(0.10, 0.78, 0.30), 0.11, Color(1, 0.35, 0.5), Vector3.ONE, 0.55)
-			_prism(body, Vector3(0, 0.62, 0.32), Vector3(0.27, 0.28, 0.11), Color(1, 0.35, 0.5), Vector3(0, 0, 180), 0.55)
+			for side in [-1.0,1.0]:
+				_rbox(head, Vector3(side*0.60,0.52,0),Vector3(0.20,0.46,0.46),Color(0.06,0.06,0.08),Vector3.ZERO,0,0.8)
+			for i in range(9):
+				var a6 := PI*float(i)/8.0
+				_sphere(head, Vector3(cos(a6)*0.60,0.58+sin(a6)*0.58,0),0.075,Color(0.06,0.06,0.08))
+			_rbox(head, Vector3(0.42,0.28,0.42),Vector3(0.42,0.07,0.07),Color(0.06,0.06,0.08),Vector3(0,-28,-12),0,0.9)
+			_sphere(head, Vector3(0.22,0.22,0.56),0.09,Color(0.06,0.06,0.08),Vector3(1.35,0.8,0.8))
 		"fecho":
-			# Terno, gravata dourada, maleta high-ticket
-			_rbox(body, Vector3(0, 0.70, 0.24), Vector3(0.34, 0.50, 0.05), WHITE, Vector3.ZERO, 0.0, 0.85)
-			_prism(body, Vector3(0, 0.66, 0.29), Vector3(0.14, 0.44, 0.05), GOLD, Vector3(0, 0, 180), 0.5)
-			_rbox(arm_l, Vector3(0, -0.66, 0.10), Vector3(0.56, 0.42, 0.20), Color(0.16, 0.12, 0.10), Vector3.ZERO, 0.0, 0.7)
-			_rbox(arm_l, Vector3(0, -0.66, 0.22), Vector3(0.20, 0.14, 0.05), GOLD, Vector3.ZERO, 0.5, 0.8)
-			_rbox(arm_l, Vector3(0, -0.40, 0.10), Vector3(0.28, 0.07, 0.08), GOLD, Vector3.ZERO, 0.4, 0.9)
+			_rbox(body, Vector3(0,0.68,0.26),Vector3(0.10,0.52,0.04),Color(0.45,0.30,0.05),Vector3.ZERO,0.25,0.85)
 		"escudo":
-			# Escudo grande prateado/azul com check + elmo
-			_rbox(arm_l, Vector3(-0.08, -0.52, 0.30), Vector3(0.62, 0.78, 0.12), Color(0.75, 0.80, 0.90), Vector3.ZERO, 0.25, 0.55)
-			_rbox(arm_l, Vector3(-0.08, -0.52, 0.38), Vector3(0.48, 0.64, 0.06), accent, Vector3.ZERO, 0.35, 0.55)
-			_rbox(arm_l, Vector3(-0.20, -0.58, 0.44), Vector3(0.22, 0.09, 0.05), WHITE, Vector3(0, 0, -38), 0.6, 0.9)
-			_rbox(arm_l, Vector3(0.02, -0.48, 0.44), Vector3(0.34, 0.09, 0.05), WHITE, Vector3(0, 0, 42), 0.6, 0.9)
-			_rbox(head, Vector3(0, 1.02, -0.04), Vector3(1.20, 0.34, 1.04), Color(0.75, 0.80, 0.90), Vector3(-4, 0, 0), 0.2, 0.65)
-			_prism(head, Vector3(0, 1.34, -0.04), Vector3(0.16, 0.42, 0.70), accent, Vector3.ZERO, 0.5)
+			_rbox(arm_l, Vector3(0.10,-0.62,0.34),Vector3(0.66,0.78,0.12),Color(0.78,0.82,0.88),Vector3.ZERO,0.3,0.55)
+			_prism(arm_l, Vector3(0.10,-0.96,0.36),Vector3(0.58,0.34,0.12),Color(0.78,0.82,0.88),Vector3(0,0,180),0.3)
+			_rbox(arm_l, Vector3(0.10,-0.66,0.44),Vector3(0.28,0.32,0.08),Color(0.55,0.60,0.68),Vector3.ZERO,0.35,0.7)
+			for i in range(7):
+				var a7 := PI*float(i)/6.0
+				_sphere(arm_l, Vector3(0.10+cos(a7)*0.13,-0.48+sin(a7)*0.16,0.46),0.045,Color(0.55,0.60,0.68),Vector3.ONE,0.35)
+			_sphere(arm_l, Vector3(0.10,-0.66,0.50),0.055,Color(0.12,0.14,0.18))
 
 	return {"root": root, "body": body, "head": head, "arm_l": arm_l, "arm_r": arm_r, "leg_l": leg_l, "leg_r": leg_r}
 
