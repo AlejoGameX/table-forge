@@ -21,6 +21,7 @@ var _dialog_time_left := 0.0
 var _touch_mode := false
 var _move_vector := Vector2.ZERO
 var _joy_touch_id := -1
+var _joy_mouse := false
 var _joy_center := Vector2.ZERO
 var _joy_knob := Vector2.ZERO
 var _joy_radius := 90.0
@@ -40,12 +41,20 @@ func _ready() -> void:
 
 
 func _detect_touch() -> bool:
+	# Nao confiar so na dica do sistema: no Chrome Android ela falhou e
+	# o HUD nasceu em modo WASD sem joystick/botoes. Retrato ou tela
+	# estreita/baixa = mobile na pratica, touch sempre ligado.
+	var vp := get_viewport().get_visible_rect().size
+	if vp.y > vp.x:
+		return true
+	if vp.x <= 1100.0 or vp.y <= 620.0:
+		return true
 	if OS.has_touchscreen_ui_hint():
 		return true
-	if OS.has_feature("JavaScript"):
+	if Engine.has_singleton("JavaScript"):
 		var js = Engine.get_singleton("JavaScript")
 		if js != null:
-			var result = js.eval("('ontouchstart' in window) || navigator.maxTouchPoints > 0")
+			var result = js.eval("((('ontouchstart' in window) || navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')) ? 1 : 0)")
 			if result:
 				return true
 	return false
@@ -104,9 +113,16 @@ func _layout() -> void:
 	var portrait := vp.y > vp.x
 	var unit: float = min(vp.x, vp.y)
 
+	# Reavalia a cada resize/rotacao: virou retrato ou estreitou,
+	# touch liga e fica ligado (nunca volta pra WASD no mobile).
+	if not _touch_mode and (portrait or vp.x <= 1100.0 or vp.y <= 620.0):
+		_touch_mode = true
+
 	# Titulo nunca invade o FPS; dica encurta em tela estreita/retrato.
 	title.margin_right = max(220.0, vp.x - 170.0)
-	if _touch_mode:
+	if _touch_mode and portrait:
+		hint.text = "Joystick andar  |  FALAR  |  REINICIAR"
+	elif _touch_mode:
 		hint.text = "Joystick: andar  |  FALAR: NPC  |  REINICIAR: quest"
 	elif portrait:
 		hint.text = "WASD/setas: andar  |  E: falar  |  R: reiniciar"
@@ -170,6 +186,19 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		if event.index == _joy_touch_id:
 			_update_joystick(event.position)
+	elif event is InputEventMouseButton and event.button_index == BUTTON_LEFT:
+		# Fallback: toque emulado como mouse tambem liga e move o joystick.
+		if event.pressed and _is_joystick_area(event.position):
+			if not _touch_mode:
+				_touch_mode = true
+				_layout()
+			_joy_mouse = true
+			_update_joystick(event.position)
+		elif not event.pressed and _joy_mouse:
+			_joy_mouse = false
+			_release_joystick()
+	elif event is InputEventMouseMotion and _joy_mouse:
+		_update_joystick(event.position)
 
 
 func _is_joystick_area(pos: Vector2) -> bool:
