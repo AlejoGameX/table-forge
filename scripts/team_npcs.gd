@@ -136,7 +136,6 @@ func _spawn(spec: Dictionary) -> void:
 	label.double_sided = true
 	label.modulate = Color(1, 1, 1)
 	label.outline_modulate = Color(0.05, 0.04, 0.09)
-	label.outline_size = 14
 	label.render_priority = 2
 	label.translation = Vector3(0, 2.55 * spec["scale"], 0)
 	holder.add_child(label)

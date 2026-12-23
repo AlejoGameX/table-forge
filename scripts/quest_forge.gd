@@ -86,8 +86,8 @@ func _apply_crystals(state: Array, announce: bool) -> void:
 	var before := _collected
 	_collected = 0
 	for i in range(min(state.size(), _crystals.size())):
-		_crystals[i].visible = not bool(state[i])
-		if bool(state[i]):
+		_crystals[i].visible = not (state[i] == true)
+		if state[i] == true:
 			_collected += 1
 	_update_objective()
 	if announce and _collected > before:

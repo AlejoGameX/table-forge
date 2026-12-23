@@ -43,7 +43,7 @@ func _ready() -> void:
 	# Mesmo mundo no PC e no celular: sala compartilhada em tempo real.
 	world = WorldSync.new()
 	world.name = "WorldSync"
-	var touch := hud.has_method("is_touch_mode") and hud.is_touch_mode()
+	var touch: bool = hud.has_method("is_touch_mode") and hud.is_touch_mode()
 	world.setup( player.global_transform.origin, touch )
 	add_child( world )
 	world.connect("snapshot", self, "_on_world_snapshot")
@@ -168,7 +168,7 @@ func _sync_world( delta: float ) -> void:
 			var target := Vector3(clamp(float(n[0]), -9.4, 9.4), 0, clamp(float(n[1]), -9.6, -1.2))
 			m["holder"].translation = m["holder"].translation.linear_interpolate( target, clamp(delta * 8.0, 0.0, 1.0) )
 			m["yaw"] = lerp_angle( float(m["yaw"]), float(n[2]), clamp(delta * 8.0, 0.0, 1.0) )
-			m["moving"] = int(n[3]) == 1
+			m["moving"] = float(n[3]) > 0.5
 
 
 func _on_world_snapshot( data: Dictionary ) -> void:
@@ -195,7 +195,7 @@ func _on_player_moved( data: Dictionary ) -> void:
 		return
 	_remotes[id]["target"] = Vector3(float(data.get("x", 0)), 0, float(data.get("z", 8)))
 	_remotes[id]["ry"] = float(data.get("ry", 0))
-	_remotes[id]["walking"] = bool(data.get("walking", false))
+	_remotes[id]["walking"] = data.get("walking", false) == true
 
 
 func _on_npcs_received( list: Array ) -> void:
@@ -240,7 +240,6 @@ func _spawn_remote( pl: Dictionary ) -> void:
 	label.billboard = 1
 	label.double_sided = true
 	label.outline_modulate = Color(0.05, 0.04, 0.09)
-	label.outline_size = 14
 	label.translation = Vector3(0, 2.5, 0)
 	holder.add_child( label )
 	_remotes[id] = {"holder": holder, "root": root, "target": holder.translation,

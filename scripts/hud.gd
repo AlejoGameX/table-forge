@@ -33,6 +33,9 @@ var _fullscreen_check := 0.0
 
 
 func _ready() -> void:
+	# Marcador de build visivel: confirma na tela que o navegador
+	# carregou a versao nova (equipe viva + mundo sincronizado).
+	title.text = "TABLE FORGE - Passo 2 (equipe viva)"
 	dialog.visible = false
 	prompt.visible = false
 	fps_label.text = "FPS: 0"
@@ -55,7 +58,7 @@ func _detect_touch() -> bool:
 		var js = Engine.get_singleton("JavaScript")
 		if js != null:
 			var result = js.eval("""(function(){var ua=navigator.userAgent||'';var touch=navigator.maxTouchPoints||0;var mobileUA=/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua);var mobileData=!!(navigator.userAgentData&&navigator.userAgentData.mobile===true);var iPadDesktop=/Macintosh/i.test(ua)&&touch>1;if(mobileUA||mobileData||iPadDesktop)return 1;var desktopUA=/Windows NT|CrOS|X11;.*Linux|Macintosh/i.test(ua);if(desktopUA)return 0;if(!window.matchMedia)return 0;var coarse=window.matchMedia('(pointer: coarse)').matches;var fine=window.matchMedia('(pointer: fine)').matches;var hover=window.matchMedia('(hover: hover)').matches;return coarse&&touch>0&&!fine&&!hover?1:0;})()""")
-			return bool(result)
+			return result == 1
 	var os_name := OS.get_name()
 	return os_name == "Android" or os_name == "iOS"
 
@@ -252,7 +255,7 @@ func _is_fullscreen() -> bool:
 	if Engine.has_singleton("JavaScript"):
 		var js = Engine.get_singleton("JavaScript")
 		if js != null:
-			return bool(js.eval("document.fullscreenElement?1:0"))
+			return js.eval("document.fullscreenElement?1:0") == 1
 	return OS.window_fullscreen
 
 

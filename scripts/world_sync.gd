@@ -22,7 +22,7 @@ var is_host := false
 var my_id := ""
 var device := "pc"
 var _ws := WebSocketClient.new()
-var _retry := 0.0
+var _retry := 4.0
 var _label: Label
 var _spawn := Vector3(0, 0, 8)
 
@@ -31,7 +31,7 @@ func _ready() -> void:
 	# Id unico por sessao: OS.get_unique_id() no navegador pode repetir
 	# entre aparelhos e os dois se acharem host (equipe some num deles).
 	randomize()
-	my_id = "%s-%d" % [OS.get_unique_id(), randi()]
+	my_id = "%s-%d-%d" % [OS.get_unique_id(), OS.get_ticks_msec(), randi()]
 	_ws.connect("connection_established", self, "_on_open")
 	_ws.connect("connection_closed", self, "_on_closed")
 	_ws.connect("connection_error", self, "_on_closed")
@@ -46,6 +46,11 @@ func setup(spawn: Vector3, is_touch: bool) -> void:
 
 
 func _connect() -> void:
+	# Nunca reconectar por cima de uma conexao em andamento: o retry
+	# chamava connect_to_url de novo no primeiro frame e quebrava o
+	# WebSocket (ERR_ALREADY_IN_USE), matando o sync PC <-> celular.
+	if _ws.get_connection_status() != WebSocketClient.CONNECTION_DISCONNECTED:
+		return
 	_set_status("Mundo: conectando...")
 	_ws.connect_to_url(URL)
 
