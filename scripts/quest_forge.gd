@@ -12,6 +12,8 @@ var _time := 0.0
 var _r_was_down := false
 var _objective_label: Label
 var _objective_panel: Panel
+var _world = null
+var _pending := {}
 
 const ST = preload("res://scripts/character_3d.gd")
 
@@ -44,14 +46,69 @@ func _process(delta: float) -> void:
 
 	var r_down := Input.is_key_pressed(KEY_R)
 	if r_down and not _r_was_down:
-		get_tree().reload_current_scene()
+		request_reset()
 	_r_was_down = r_down
 
 
+func bind_world(world) -> void:
+	_world = world
+	world.connect("snapshot", self, "_on_snapshot")
+	world.connect("crystals_changed", self, "_on_crystals")
+	world.connect("world_reset", self, "_on_world_reset")
+
+
+func _on_snapshot(data: Dictionary) -> void:
+	_apply_crystals(data.get("crystals", []), false)
+
+
+func _on_crystals(state: Array, _by: String) -> void:
+	_apply_crystals(state, true)
+
+
+func _on_world_reset(_by: String) -> void:
+	_pending.clear()
+	for c in _crystals:
+		c.visible = true
+	_collected = 0
+	_update_objective()
+	hud.show_dialog("Mundo reiniciado: os Cristais da Forja voltaram para todo mundo.", 3.0)
+
+
+func request_reset() -> void:
+	if _world != null and _world.online:
+		_world.reset_world()
+	else:
+		get_tree().reload_current_scene()
+
+
+func _apply_crystals(state: Array, announce: bool) -> void:
+	_pending.clear()
+	var before := _collected
+	_collected = 0
+	for i in range(min(state.size(), _crystals.size())):
+		_crystals[i].visible = not bool(state[i])
+		if bool(state[i]):
+			_collected += 1
+	_update_objective()
+	if announce and _collected > before:
+		_on_collected_feedback()
+
+
 func _collect(crystal: Spatial) -> void:
+	var idx := _crystals.find(crystal)
+	if _world != null and _world.online:
+		if _pending.has(idx):
+			return
+		_pending[idx] = true
+		_world.collect(idx)
+		return
 	crystal.visible = false
 	_collected += 1
 	_update_objective()
+	_on_collected_feedback()
+
+
+func _on_collected_feedback() -> void:
 	player.play_interact()
 	camera_rig.add_trauma(0.25)
 	if _collected >= _total:
