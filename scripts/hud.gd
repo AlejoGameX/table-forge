@@ -18,6 +18,7 @@ onready var title: Label = $Root/Title
 onready var dialog_tween: Tween = $DialogTween
 
 var _dialog_time_left := 0.0
+var _prompt_action := ""
 var _touch_mode := false
 var _move_vector := Vector2.ZERO
 var _joy_touch_id := -1
@@ -35,7 +36,7 @@ var _fullscreen_check := 0.0
 func _ready() -> void:
 	# Marcador de build visivel: confirma na tela que o navegador
 	# carregou a versao nova (equipe viva + mundo sincronizado).
-	title.text = "TABLE FORGE - Passo 2 (equipe viva)"
+	title.text = "TABLE FORGE - casinha habitável"
 	dialog.visible = false
 	prompt.visible = false
 	fps_label.text = "FPS: 0"
@@ -129,19 +130,22 @@ func _layout() -> void:
 	# Titulo nunca invade o FPS; dica encurta em tela estreita/retrato.
 	title.margin_right = max(220.0, vp.x - 170.0)
 	if _touch_mode and portrait:
-		hint.text = "Joystick andar  |  FALAR  |  REINICIAR"
+		hint.text = "Joystick andar  |  FALAR/entrar  |  REINICIAR"
 	elif _touch_mode:
-		hint.text = "Joystick: andar  |  FALAR: NPC  |  REINICIAR: quest"
+		hint.text = "Joystick: andar  |  FALAR: falar/entrar na casa  |  REINICIAR: quest"
 	elif portrait:
-		hint.text = "WASD/setas: andar  |  E: falar  |  R: reiniciar"
+		hint.text = "WASD/setas: andar  |  E: falar/entrar  |  R: reiniciar"
 	else:
-		hint.text = "WASD/setas: andar  |  E: falar com o NPC  |  R: reiniciar quest"
+		hint.text = "WASD/setas: andar  |  E: falar/entrar na casa  |  R: reiniciar quest"
 
 	# Prompt e dialogo cabem em qualquer largura, acima dos controles.
 	var prompt_w: float = min(480.0, vp.x - 24.0)
 	prompt.margin_left = -prompt_w * 0.5
 	prompt.margin_right = prompt_w * 0.5
-	prompt.text = "Toque em FALAR para falar com o NPC" if _touch_mode else "Pressione E para falar com o NPC"
+	if _prompt_action != "":
+		prompt.text = ("Toque em FALAR para " if _touch_mode else "Pressione E para ") + _prompt_action
+	else:
+		prompt.text = "Toque em FALAR para falar com o NPC" if _touch_mode else "Pressione E para falar com o NPC"
 	var dialog_w: float = min(640.0, vp.x - 24.0)
 	var dialog_h: float = clamp(vp.y * 0.20, 118.0, 170.0)
 	var dialog_bottom := -150.0 if _touch_mode else -58.0
@@ -314,3 +318,11 @@ func is_dialog_visible() -> bool:
 
 func set_prompt_visible(value: bool) -> void:
 	prompt.visible = value and not dialog.visible
+
+
+func set_prompt_text(action: String) -> void:
+	# Acao contextual do prompt (porta da casinha). Vazio volta ao NPC.
+	if action == _prompt_action:
+		return
+	_prompt_action = action
+	_layout()

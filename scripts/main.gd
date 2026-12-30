@@ -25,6 +25,20 @@ var _last_pos := Vector3.ZERO
 var _remote_npcs := []
 var _npcs_fresh_until := 0
 
+# Casinhas habitaveis (30/12): porta da fachada (z=-8.6, na frente da
+# casa) entra no interior em z=24; porta interna sai de volta. E no
+# teclado ou botao FALAR no celular, mesmo gesto de interagir.
+const HOUSES := [
+	{"name": "casinha verde", "door": Vector3(-6.5, 0, -8.6),
+		"inside": Vector3(-6.5, 0, 26.4), "exit_door": Vector3(-6.5, 0, 27.2),
+		"outside": Vector3(-6.5, 0, -7.3)},
+	{"name": "casinha roxa", "door": Vector3(7, 0, -8.6),
+		"inside": Vector3(7, 0, 26.4), "exit_door": Vector3(7, 0, 27.2),
+		"outside": Vector3(7, 0, -7.3)},
+]
+var _door_house: Dictionary = {}
+var _door_entering := true
+
 
 func _ready() -> void:
 	# Chão com grama quadriculada (textura procedural tiled 15x)
@@ -55,6 +69,7 @@ func _ready() -> void:
 	var quest = get_node_or_null("QuestForge")
 	if quest != null and quest.has_method("bind_world"):
 		quest.bind_world( world )
+	_build_interior_collision()
 	_last_pos = player.global_transform.origin
 	camera_rig.snap_to( player.global_transform.origin )
 	hud.set_prompt_visible( false )
@@ -66,15 +81,25 @@ func _process( delta: float ) -> void:
 		team.set_player_position( player.global_transform.origin )
 	_sync_world( delta )
 	var near := _is_player_near_npc()
-	hud.set_prompt_visible( near )
+	_update_door()
+	if not _door_house.empty():
+		# Porta manda no prompt: entrar/sair vem antes de falar.
+		var verb := "entrar na" if _door_entering else "sair da"
+		if hud.has_method("set_prompt_text"):
+			hud.set_prompt_text( verb + " " + String(_door_house["name"]) )
+		hud.set_prompt_visible( true )
+	else:
+		if hud.has_method("set_prompt_text"):
+			hud.set_prompt_text( "" )
+		hud.set_prompt_visible( near )
 
-	if not near and hud.is_dialog_visible():
+	if not near and _door_house.empty() and hud.is_dialog_visible():
 		hud.hide_dialog()
 
 	# E com detecção de borda (sem depender de InputMap extra)
 	var e_down := Input.is_key_pressed( KEY_E )
 	if e_down and not _e_was_down:
-		_try_talk( near )
+		_interact( near )
 	_e_was_down = e_down
 
 
@@ -122,7 +147,74 @@ func _try_talk( near: bool ) -> void:
 
 
 func _on_touch_interact() -> void:
-	_try_talk( _is_player_near_npc() )
+	_interact( _is_player_near_npc() )
+
+
+# --- Casinhas habitaveis: porta, interior e saida ---
+
+func _update_door() -> void:
+	_door_house = {}
+	var a: Vector3 = player.global_transform.origin
+	for house in HOUSES:
+		var door: Vector3 = house["door"]
+		if Vector2(a.x - door.x, a.z - door.z).length() <= 1.9:
+			_door_house = house
+			_door_entering = true
+			return
+		var exit_door: Vector3 = house["exit_door"]
+		if Vector2(a.x - exit_door.x, a.z - exit_door.z).length() <= 1.9:
+			_door_house = house
+			_door_entering = false
+			return
+
+
+func _interact( near: bool ) -> void:
+	if not _door_house.empty():
+		_use_door()
+	else:
+		_try_talk( near )
+
+
+func _use_door() -> void:
+	var target: Vector3 = _door_house["inside"] if _door_entering else _door_house["outside"]
+	player.translation = target
+	_last_pos = target
+	camera_rig.snap_to( target )
+	player.play_interact()
+	if _door_entering:
+		hud.show_dialog( "Você entrou na " + String(_door_house["name"]) + "! Mesa, cama, estante e fogãozinho. Porta atrás de você pra sair.", 4.0 )
+	else:
+		hud.show_dialog( "Você saiu da " + String(_door_house["name"]) + ".", 2.5 )
+	_door_house = {}
+
+
+func _add_box_collision( pos: Vector3, extents: Vector3 ) -> void:
+	var body := StaticBody.new()
+	body.translation = pos
+	var shape := CollisionShape.new()
+	var box := BoxShape.new()
+	box.extents = extents
+	shape.shape = box
+	body.add_child( shape )
+	add_child( body )
+
+
+func _build_interior_collision() -> void:
+	# Paredes e moveis grandes dos dois interiores (centros em z=24).
+	# Fica no main porque o merge_static do cenario apaga os filhos dele.
+	for house in HOUSES:
+		var cx: float = house["inside"].x
+		var cz := 24.0
+		_add_box_collision( Vector3(cx, 1.6, cz - 3.75), Vector3(4.7, 1.6, 0.3) )
+		_add_box_collision( Vector3(cx, 0.8, cz + 3.75), Vector3(4.7, 0.8, 0.3) )
+		_add_box_collision( Vector3(cx - 4.5, 1.6, cz), Vector3(0.3, 1.6, 3.75) )
+		_add_box_collision( Vector3(cx + 4.5, 1.6, cz), Vector3(0.3, 1.6, 3.75) )
+		# Mesa, cama, estante, fogao e bau.
+		_add_box_collision( Vector3(cx + 0.6, 0.6, cz - 0.6), Vector3(1.25, 0.6, 0.75) )
+		_add_box_collision( Vector3(cx - 3.15, 0.6, cz - 2.35), Vector3(1.05, 0.6, 1.25) )
+		_add_box_collision( Vector3(cx + 4.05, 1.2, cz - 1.6), Vector3(0.35, 1.2, 1.2) )
+		_add_box_collision( Vector3(cx + 3.55, 0.7, cz - 3.0), Vector3(0.7, 0.7, 0.6) )
+		_add_box_collision( Vector3(cx + 3.75, 0.5, cz + 2.85), Vector3(0.7, 0.5, 0.5) )
 
 
 func _on_touch_restart() -> void:
