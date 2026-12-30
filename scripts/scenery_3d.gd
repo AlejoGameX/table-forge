@@ -162,6 +162,47 @@ func _build_house(pos: Vector3, roof_color: Color, accent: Color) -> void:
 		_rbox(h, Vector3(sx, 1.05, 1.62), Vector3(1.1, 0.3, 0.42), accent, Vector3.ZERO, 0.0, 0.85, 0.04)
 		for fx in [-0.32, 0.0, 0.32]:
 			_sphere(h, Vector3(sx + fx, 1.3, 1.66), 0.13, Color(0.95, 0.45, 0.65), Vector3.ONE, 0.0, 0.03)
+	# --- Acabamento 30/12: casinha deixa de ser mequetrefe ---
+	# Rodape de pedra, faixa da cor do dono e cantos traseiros.
+	_rbox(h, Vector3(0, 0.52, 1.42), Vector3(4.75, 0.34, 0.34), STONE, Vector3.ZERO, 0.0, 0.8, 0.045)
+	_rbox(h, Vector3(0, 2.18, 1.44), Vector3(4.72, 0.2, 0.3), accent, Vector3.ZERO, 0.25, 0.85, 0.04)
+	for sx in [-2.15, 2.15]:
+		_rbox(h, Vector3(sx, 1.45, -1.32), Vector3(0.42, 2.15, 0.42), WOOD, Vector3.ZERO, 0.0, 0.85, 0.045)
+	# Telhas: fileiras arredondadas nas duas aguas, sem pesar (estatico fundido).
+	for row in range(3):
+		var rz := 1.55 - row * 0.62
+		var ry := 2.98 + row * 0.36
+		_rbox(h, Vector3(0, ry, rz), Vector3(5.68, 0.2, 0.34), roof_color.lightened(0.08 + row * 0.05), Vector3(32, 0, 0), 0.0, 0.9, 0.04)
+		_rbox(h, Vector3(0, ry, -rz), Vector3(5.68, 0.2, 0.34), roof_color.darkened(0.04 + row * 0.05), Vector3(-32, 0, 0), 0.0, 0.9, 0.04)
+	# Beiral frontal gordinho + frontao triangular simples sobre a porta.
+	_rbox(h, Vector3(0, 2.72, 1.95), Vector3(5.75, 0.34, 0.55), WOOD_DARK, Vector3.ZERO, 0.0, 0.85, 0.05)
+	ST._prism(h, Vector3(0, 3.02, 1.72), Vector3(1.7, 0.72, 0.34), CREAM, Vector3.ZERO, 0.0, 0.05)
+	# Varandinha: toldo inclinado, dois postes e lanternas quentes.
+	_rbox(h, Vector3(0, 2.32, 2.05), Vector3(2.3, 0.22, 1.15), accent, Vector3(18, 0, 0), 0.15, 0.85, 0.045)
+	for sx in [-1.0, 1.0]:
+		_rbox(h, Vector3(sx, 1.08, 2.42), Vector3(0.26, 2.0, 0.26), WOOD_DARK, Vector3.ZERO, 0.0, 0.85, 0.04)
+		_sphere(h, Vector3(sx, 2.02, 2.42), 0.2, Color(1.0, 0.82, 0.38), Vector3.ONE, 1.0, 0.03)
+	# Porta com tabuas, janelinha redonda e dobradicas douradas.
+	for px in [-0.34, 0.0, 0.34]:
+		_rbox(h, Vector3(px, 1.12, 1.69), Vector3(0.09, 1.7, 0.06), WOOD_DARK, Vector3.ZERO, 0.0, 0.9, 0.02)
+	_sphere(h, Vector3(0, 1.72, 1.72), 0.24, GLASS, Vector3(1, 1, 0.45), 0.35, 0.03)
+	for hy in [0.62, 1.58]:
+		_rbox(h, Vector3(-0.52, hy, 1.7), Vector3(0.28, 0.14, 0.07), GOLD, Vector3.ZERO, 0.3, 0.9, 0.02)
+	# Persianas laterais nas janelas, na cor do dono.
+	for sx in [-1.5, 1.5]:
+		for side in [-0.72, 0.72]:
+			_rbox(h, Vector3(sx + side, 1.7, 1.52), Vector3(0.34, 1.0, 0.16), accent, Vector3.ZERO, 0.1, 0.85, 0.035)
+	# Janelas laterais para a casa nao ser caixa cega de perfil.
+	for sx in [-2.32, 2.32]:
+		_rbox(h, Vector3(sx, 1.65, 0), Vector3(0.18, 0.95, 0.95), WOOD_DARK, Vector3.ZERO, 0.0, 0.8, 0.04)
+		_rbox(h, Vector3(sx * 1.02, 1.65, 0), Vector3(0.14, 0.74, 0.74), GLASS, Vector3.ZERO, 0.25, 0.8, 0.03)
+	# Entorno minimo: caminho de pedras, arbustos e flores junto a fachada.
+	for i in range(3):
+		_rbox(h, Vector3(0, 0.09, 2.85 + i * 0.85), Vector3(1.25 - i * 0.12, 0.16, 0.68), STONE if i % 2 == 0 else Color(0.86, 0.80, 0.70), Vector3(0, (i - 1) * 6, 0), 0.0, 0.85, 0.035)
+	for bx in [-2.35, 2.35]:
+		_rbox(h, Vector3(bx, 0.42, 1.85), Vector3(1.05, 0.8, 1.05), GRASS_DARK, Vector3(0, bx * 5.0, 0), 0.0, 0.72, 0.05)
+		_sphere(h, Vector3(bx + 0.28, 0.9, 2.1), 0.14, Color(0.95, 0.45, 0.65), Vector3.ONE, 0.0, 0.03)
+		_sphere(h, Vector3(bx - 0.3, 0.82, 2.15), 0.12, GOLD, Vector3.ONE, 0.0, 0.03)
 	# Cristal da casa no topo da porta, na cor do dono.
 	ST._prism(h, Vector3(0, 2.55, 1.62), Vector3(0.42, 0.62, 0.2), accent, Vector3(0, 0, 0), 0.8, 0.04)
 
